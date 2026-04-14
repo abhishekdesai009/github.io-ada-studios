@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The ADA Studios — Luxury Interiors · 3D Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #c8a96e;
+      --gold-l: #e2c99a;
+      --cream: #f5efe6;
+      --bg: #07060400;
+      --text-m: #8a7f6f;
+    }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070604;
+      color: var(--cream);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      cursor: none;
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* ─── LOADER ─── */
+    #loader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #070604;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 1s ease, visibility 1s ease;
+    }
+    #loader.out { opacity: 0; visibility: hidden; pointer-events: none; }
+    .ld-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem; font-weight: 300;
+      letter-spacing: 0.55em; text-transform: uppercase;
+      color: var(--cream); margin-bottom: 6px; text-align: center;
+    }
+    .ld-logo span { color: var(--gold); }
+    .ld-sub {
+      font-size: 0.58rem; letter-spacing: 0.35em; text-transform: uppercase;
+      color: var(--text-m); margin-bottom: 36px; text-align: center;
+    }
+    .ld-track { width: 220px; height: 1px; background: rgba(200,169,110,.18); margin: 0 auto 12px; }
+    .ld-fill { height: 100%; background: var(--gold); width: 0%; transition: width .08s linear; }
+    .ld-pct { font-size: 0.62rem; letter-spacing: .2em; color: var(--gold); text-align: center; }
+
+    /* ─── CANVAS ─── */
+    #webgl { position: fixed; inset: 0; z-index: 0; display: block; }
+
+    /* ─── GRAIN ─── */
+    .grain {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      opacity: .045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    /* ─── CURSOR ─── */
+    .c-dot {
+      position: fixed; z-index: 9000; pointer-events: none;
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--gold); transform: translate(-50%,-50%);
+    }
+    .c-ring {
+      position: fixed; z-index: 8999; pointer-events: none;
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid rgba(200,169,110,.45);
+      transform: translate(-50%,-50%);
+      transition: width .28s, height .28s, border-color .28s;
+    }
+    .c-ring.h { width: 54px; height: 54px; border-color: var(--gold); }
+
+    /* ─── SCROLL BAR ─── */
+    .s-bar { position: fixed; top: 0; left: 0; height: 2px; background: var(--gold); z-index: 200; width: 0%; transition: width .2s; }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 30px 54px;
+      transition: padding .4s, background .4s, border-color .4s;
+      border-bottom: 1px solid transparent;
+    }
+    nav.compact {
+      padding: 18px 54px;
+      background: rgba(7,6,4,.88);
+      backdrop-filter: blur(20px);
+      border-color: rgba(200,169,110,.1);
+    }
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.08rem; font-weight: 400;
+      letter-spacing: .42em; text-transform: uppercase;
+      color: var(--cream); text-decoration: none;
+    }
+    .nav-logo span { color: var(--gold); }
+    .nav-links { display: flex; gap: 38px; list-style: none; }
+    .nav-links a {
+      font-size: .67rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 200;
+      color: var(--cream); text-decoration: none; opacity: .6;
+      transition: opacity .3s, color .3s;
+    }
+    .nav-links a:hover { opacity: 1; color: var(--gold); }
+    .nav-cta {
+      font-size: .67rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 300;
+      color: var(--gold); text-decoration: none;
+      border: 1px solid var(--gold); padding: 9px 22px;
+      transition: background .3s, color .3s;
+    }
+    .nav-cta:hover { background: var(--gold); color: #070604; }
+
+    /* ─── SIDE DOTS ─── */
+    .sdots {
+      position: fixed; right: 28px; top: 50%; transform: translateY(-50%);
+      z-index: 100; display: flex; flex-direction: column; gap: 13px;
+    }
+    .sdot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(200,169,110,.28);
+      transition: background .3s, transform .3s;
+    }
+    .sdot.on { background: var(--gold); transform: scale(1.5); }
+
+    /* ─── SECTIONS ─── */
+    .sec {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; align-items: center;
+      padding: 0 54px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .72s ease, transform .72s ease;
+    }
+    .sec.on { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    /* ─── CONTENT PANEL ─── */
+    .panel {
+      max-width: 530px;
+      background: linear-gradient(135deg, rgba(7,6,4,.78) 0%, rgba(20,17,12,.65) 100%);
+      backdrop-filter: blur(28px);
+      border: 1px solid rgba(200,169,110,.13);
+      padding: 50px 46px;
+    }
+    .eyebrow {
+      font-size: .6rem; letter-spacing: .36em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .eyebrow::before { content:''; width: 26px; height: 1px; background: var(--gold); display: block; }
+    .stitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 3.8vw, 3.6rem);
+      font-weight: 300; line-height: 1.1; margin-bottom: 22px;
+    }
+    .stitle em { font-style: italic; color: var(--gold-l); }
+    .sbody { font-size: .84rem; line-height: 1.9; color: var(--text-m); margin-bottom: 14px; }
+
+    /* ─── HERO ─── */
+    #s0 { align-items: flex-end; padding-bottom: 9vh; }
+    #s0 .panel { background: transparent; border: none; backdrop-filter: none; padding: 0; max-width: 620px; }
+    .htitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3.6rem, 6.5vw, 7rem);
+      font-weight: 300; line-height: 1.0; margin-bottom: 26px;
+      text-shadow: 0 4px 50px rgba(0,0,0,.55);
+    }
+    .htitle em { font-style: italic; color: var(--gold-l); }
+    .hdesc { font-size: .87rem; line-height: 1.9; color: rgba(245,239,230,.68); max-width: 430px; margin-bottom: 38px; }
+    .hbtns { display: flex; gap: 22px; align-items: center; }
+    .btn-g {
+      font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 300;
+      background: var(--gold); color: #070604; padding: 14px 38px;
+      text-decoration: none; transition: background .3s, transform .3s; display: inline-block;
+    }
+    .btn-g:hover { background: var(--gold-l); transform: translateY(-2px); }
+    .btn-gh {
+      font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 200;
+      color: var(--cream); text-decoration: none; opacity: .68;
+      display: flex; align-items: center; gap: 8px;
+      transition: opacity .3s, gap .3s;
+    }
+    .btn-gh::after { content: '→'; }
+    .btn-gh:hover { opacity: 1; gap: 14px; }
+
+    /* ─── SCROLL HINT ─── */
+    .sh {
+      position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%);
+      z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: opacity .5s;
+    }
+    .sh.hide { opacity: 0; pointer-events: none; }
+    .sh-t { font-size: .58rem; letter-spacing: .3em; text-transform: uppercase; color: var(--text-m); }
+    .sh-l { width: 1px; height: 44px; background: linear-gradient(to bottom, var(--gold), transparent); animation: shpulse 1.8s ease infinite; }
+    @keyframes shpulse { 0%,100%{opacity:.2;transform:scaleY(.6)} 50%{opacity:1;transform:scaleY(1)} }
+
+    /* ─── TICKER ─── */
+    .ticker {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--gold); overflow: hidden; padding: 10px 0;
+      transition: opacity .5s, transform .5s;
+    }
+    .ticker.hide { opacity: 0; transform: translateY(100%); pointer-events: none; }
+    .t-track { display: flex; animation: tscroll 22s linear infinite; width: max-content; }
+    .t-item {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: .82rem; font-weight: 500; letter-spacing: .25em; text-transform: uppercase;
+      color: #070604; padding: 0 30px; display: flex; align-items: center; gap: 30px; white-space: nowrap;
+    }
+    .td { width: 4px; height: 4px; background: #070604; border-radius: 50%; opacity: .35; }
+    @keyframes tscroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+    /* ─── ABOUT SECTION ─── */
+    #s1 { justify-content: flex-end; }
+    .stat-row { display: flex; gap: 36px; margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(200,169,110,.15); }
+    .stat-num { font-family:'Cormorant Garamond',serif; font-size:2.4rem; font-weight:300; color:var(--gold); line-height:1; }
+    .stat-lbl { font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--text-m); margin-top:4px; }
+
+    /* ─── SERVICES ─── */
+    .svc-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; margin-top:26px; }
+    .svc-card { padding:18px 0; border-top:1px solid rgba(200,169,110,.15); }
+    .svc-card:nth-child(odd) { padding-right:16px; }
+    .svc-n { font-family:'Cormorant Garamond',serif; font-size:.72rem; color:var(--gold); margin-bottom:4px; }
+    .svc-name { font-family:'Cormorant Garamond',serif; font-size:.98rem; font-weight:400; color:var(--cream); }
+
+    /* ─── PORTFOLIO ─── */
+    #s3 { justify-content: flex-end; }
+    .port-list { display:flex; flex-direction:column; gap:0; margin-top:24px; }
+    .port-row {
+      display:flex; align-items:center; gap:16px;
+      padding:13px 0; border-bottom:1px solid rgba(200,169,110,.1);
+      transition:border-color .3s, padding-left .3s;
+    }
+    .port-row:hover { border-color:rgba(200,169,110,.4); padding-left:6px; }
+    .pr-num { font-family:'Cormorant Garamond',serif; font-size:.72rem; color:var(--gold); min-width:26px; }
+    .pr-name { font-family:'Cormorant Garamond',serif; font-size:.98rem; color:var(--cream); }
+    .pr-type { font-size:.62rem; letter-spacing:.14em; color:var(--text-m); margin-left:auto; text-transform:uppercase; }
+
+    /* ─── CONTACT ─── */
+    .cf { display:flex; flex-direction:column; gap:14px; margin-top:24px; }
+    .cf-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .cf-g { display:flex; flex-direction:column; gap:6px; }
+    .cf-lbl { font-size:.57rem; letter-spacing:.2em; text-transform:uppercase; color:var(--text-m); }
+    .cf-in, .cf-sel, .cf-ta {
+      background:rgba(255,255,255,.04); border:1px solid rgba(200,169,110,.2);
+      color:var(--cream); font-family:'Jost',sans-serif; font-size:.82rem; font-weight:300;
+      padding:11px 13px; outline:none; transition:border-color .3s; -webkit-appearance:none;
+    }
+    .cf-in:focus,.cf-sel:focus,.cf-ta:focus { border-color:var(--gold); }
+    .cf-sel option { background:#14110e; }
+    .cf-ta { resize:vertical; min-height:85px; }
+    .cf-sub {
+      background:transparent; border:1px solid var(--gold); color:var(--gold);
+      font-family:'Jost',sans-serif; font-size:.67rem; font-weight:300;
+      letter-spacing:.25em; text-transform:uppercase;
+      padding:13px 30px; cursor:none; align-self:flex-start;
+      transition:background .3s, color .3s, transform .3s;
+    }
+    .cf-sub:hover { background:var(--gold); color:#070604; transform:translateY(-2px); }
+    .cf-ok { display:none; padding:16px; border:1px solid var(--gold); font-family:'Cormorant Garamond',serif; font-size:1rem; color:var(--gold); text-align:center; }
+
+    /* ─── SECTION LABEL ─── */
+    .zone-label {
+      position: fixed; bottom: 54px; left: 54px; z-index: 50;
+      font-size: .58rem; letter-spacing: .32em; text-transform: uppercase;
+      color: rgba(200,169,110,.45);
+      transition: opacity .5s;
+    }
+    .zone-label.hide { opacity: 0; }
+
+    /* ─── MOBILE ─── */
+    @media (max-width: 820px) {
+      body { cursor: auto; }
+      .c-dot, .c-ring { display: none; }
+      nav { padding: 18px 22px; }
+      nav.compact { padding: 14px 22px; }
+      .nav-links, .nav-cta { display: none; }
+      .sec { padding: 0 20px; }
+      #s0 { padding-bottom: 6vh; }
+      #s0 .panel { max-width: 100%; }
+      .htitle { font-size: 2.8rem; }
+      .panel { padding: 30px 24px; }
+      .sdots { right: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div>
+    <div class="ld-logo">The <span>ADA</span> Studios</div>
+    <div class="ld-sub">Luxury Interior Design · 3D Experience</div>
+    <div class="ld-track"><div class="ld-fill" id="ldfill"></div></div>
+    <div class="ld-pct" id="ldpct">0%</div>
+  </div>
+</div>
+
+<!-- CANVAS -->
+<canvas id="webgl"></canvas>
+<div class="grain"></div>
+
+<!-- CURSOR -->
+<div class="c-dot" id="cdot"></div>
+<div class="c-ring" id="cring"></div>
+
+<!-- SCROLL BAR -->
+<div class="s-bar" id="sbar"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo" id="navLogo">The <span>ADA</span> Studios</a>
+  <ul class="nav-links">
+    <li><a href="#" data-sec="0">Home</a></li>
+    <li><a href="#" data-sec="1">About</a></li>
+    <li><a href="#" data-sec="2">Services</a></li>
+    <li><a href="#" data-sec="3">Portfolio</a></li>
+    <li><a href="#" data-sec="4">Contact</a></li>
+  </ul>
+  <a href="#" class="nav-cta" data-sec="4">Book Consultation</a>
+</nav>
+
+<!-- DOTS -->
+<div class="sdots" id="sdots">
+  <div class="sdot on" data-sec="0"></div>
+  <div class="sdot" data-sec="1"></div>
+  <div class="sdot" data-sec="2"></div>
+  <div class="sdot" data-sec="3"></div>
+  <div class="sdot" data-sec="4"></div>
+</div>
+
+<!-- ZONE LABEL -->
+<div class="zone-label" id="zLabel">01 — Hero</div>
+
+<!-- ══════════ SECTIONS ══════════ -->
+
+<!-- S0: HERO -->
+<div class="sec on" id="s0">
+  <div class="panel">
+    <div class="eyebrow">Premium Luxury Interiors · Est. 2020</div>
+    <h1 class="htitle">Spaces that<br/><em>whisper</em><br/>your story.</h1>
+    <p class="hdesc">We craft interiors not just lived in, but deeply felt — where every material, light, and line is a deliberate choice in service of your life.</p>
+    <div class="hbtns">
+      <a href="#" class="btn-g" data-sec="3">Explore Our Work</a>
+      <a href="#" class="btn-gh" data-sec="1">Our Philosophy</a>
+    </div>
+  </div>
+</div>
+
+<!-- S1: ABOUT -->
+<div class="sec" id="s1">
+  <div class="panel">
+    <div class="eyebrow">About The ADA Studios</div>
+    <h2 class="stitle">We design spaces<br/>that <em>endure</em>.</h2>
+    <p class="sbody">The ADA Studios was born from a singular belief — that your home should be a masterpiece you live inside. Founded on principles of timeless craft, material integrity, and human-centred design.</p>
+    <p class="sbody">From concept to installation, every decision is made with precision and purpose — whether selecting marble from Rajasthan or commissioning an artisan in Jaipur.</p>
+    <div class="stat-row">
+      <div><div class="stat-num">12+</div><div class="stat-lbl">Years Excellence</div></div>
+      <div><div class="stat-num">200+</div><div class="stat-lbl">Projects Completed</div></div>
+      <div><div class="stat-num">98%</div><div class="stat-lbl">Client Satisfaction</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S2: SERVICES -->
+<div class="sec" id="s2">
+  <div class="panel" style="max-width:570px">
+    <div class="eyebrow">What We Offer</div>
+    <h2 class="stitle">Our <em>Expertise</em></h2>
+    <p class="sbody">Each service is delivered with obsessive attention to detail and a commitment to exceeding the highest standards of luxury design.</p>
+    <div class="svc-grid">
+      <div class="svc-card"><div class="svc-n">01</div><div class="svc-name">Residential Design</div></div>
+      <div class="svc-card"><div class="svc-n">02</div><div class="svc-name">Commercial Interiors</div></div>
+      <div class="svc-card"><div class="svc-n">03</div><div class="svc-name">Turnkey Projects</div></div>
+      <div class="svc-card"><div class="svc-n">04</div><div class="svc-name">Space Planning</div></div>
+      <div class="svc-card"><div class="svc-n">05</div><div class="svc-name">Bespoke Furniture</div></div>
+      <div class="svc-card"><div class="svc-n">06</div><div class="svc-name">Art Curation</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S3: PORTFOLIO -->
+<div class="sec" id="s3">
+  <div class="panel" style="max-width:480px">
+    <div class="eyebrow">Selected Work</div>
+    <h2 class="stitle">Our <em>Projects</em></h2>
+    <p class="sbody">Each project is a unique expression of our clients' vision, elevated through our craft.</p>
+    <div class="port-list">
+      <div class="port-row"><span class="pr-num">01</span><span class="pr-name">The Mehta Residence</span><span class="pr-type">Residential</span></div>
+      <div class="port-row"><span class="pr-num">02</span><span class="pr-name">Park Avenue Penthouse</span><span class="pr-type">Residential</span></div>
+      <div class="port-row"><span class="pr-num">03</span><span class="pr-name">Grand Lobby, Ahmedabad</span><span class="pr-type">Hospitality</span></div>
+      <div class="port-row"><span class="pr-num">04</span><span class="pr-name">The Sharma Estate</span><span class="pr-type">Residential</span></div>
+      <div class="port-row"><span class="pr-num">05</span><span class="pr-name">Patel Creative Studio</span><span class="pr-type">Commercial</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- S4: CONTACT -->
+<div class="sec" id="s4">
+  <div class="panel" style="max-width:520px">
+    <div class="eyebrow">Begin Your Journey</div>
+    <h2 class="stitle">Let's build something <em>extraordinary</em>.</h2>
+    <form class="cf" id="cform">
+      <div class="cf-row">
+        <div class="cf-g"><label class="cf-lbl">First Name</label><input type="text" class="cf-in" placeholder="Arjun" /></div>
+        <div class="cf-g"><label class="cf-lbl">Last Name</label><input type="text" class="cf-in" placeholder="Mehta" /></div>
+      </div>
+      <div class="cf-g"><label class="cf-lbl">Email</label><input type="email" class="cf-in" placeholder="arjun@example.com" /></div>
+      <div class="cf-g">
+        <label class="cf-lbl">Project Type</label>
+        <select class="cf-sel">
+          <option value="">Select...</option>
+          <option>Residential Design</option>
+          <option>Commercial Interiors</option>
+          <option>Turnkey Project</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="cf-g"><label class="cf-lbl">Message</label><textarea class="cf-ta" placeholder="Tell us about your vision..."></textarea></div>
+      <button type="submit" class="cf-sub">Send Enquiry →</button>
+      <div class="cf-ok" id="cok">Thank you. We'll be in touch within 24 hours.</div>
+    </form>
+  </div>
+</div>
+
+<!-- SCROLL HINT -->
+<div class="sh" id="sh">
+  <span class="sh-t">Scroll to Explore</span>
+  <div class="sh-l"></div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker" id="ticker">
+  <div class="t-track">
+    <div class="t-item">Residential Interiors <span class="td"></span></div>
+    <div class="t-item">Luxury Villas <span class="td"></span></div>
+    <div class="t-item">Commercial Spaces <span class="td"></span></div>
+    <div class="t-item">Hospitality Design <span class="td"></span></div>
+    <div class="t-item">Bespoke Furniture <span class="td"></span></div>
+    <div class="t-item">Art Curation <span class="td"></span></div>
+    <div class="t-item">Space Planning <span class="td"></span></div>
+    <div class="t-item">Residential Interiors <span class="td"></span></div>
+    <div class="t-item">Luxury Villas <span class="td"></span></div>
+    <div class="t-item">Commercial Spaces <span class="td"></span></div>
+    <div class="t-item">Hospitality Design <span class="td"></span></div>
+    <div class="t-item">Bespoke Furniture <span class="td"></span></div>
+    <div class="t-item">Art Curation <span class="td"></span></div>
+    <div class="t-item">Space Planning <span class="td"></span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════
+//  LOADER
+// ═══════════════════════════════════════
+const ldfill = document.getElementById('ldfill');
+const ldpct  = document.getElementById('ldpct');
+const loader = document.getElementById('loader');
+let lp = 0;
+const ltimer = setInterval(() => {
+  lp += Math.random() * 14;
+  if (lp >= 100) { lp = 100; clearInterval(ltimer); setTimeout(() => loader.classList.add('out'), 400); }
+  ldfill.style.width = lp + '%';
+  ldpct.textContent = Math.floor(lp) + '%';
+}, 100);
+
+// ═══════════════════════════════════════
+//  CURSOR
+// ═══════════════════════════════════════
+const cdot  = document.getElementById('cdot');
+const cring = document.getElementById('cring');
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cdot.style.left = mx+'px'; cdot.style.top = my+'px';
+});
+document.querySelectorAll('a,button,.sdot').forEach(el => {
+  el.addEventListener('mouseenter', () => cring.classList.add('h'));
+  el.addEventListener('mouseleave', () => cring.classList.remove('h'));
+});
+(function animCursor() {
+  rx += (mx-rx)*0.11; ry += (my-ry)*0.11;
+  cring.style.left = rx+'px'; cring.style.top = ry+'px';
+  requestAnimationFrame(animCursor);
+})();
+
+// ═══════════════════════════════════════
+//  SECTION MANAGER
+// ═══════════════════════════════════════
+const TOTAL = 5;
+let curSec = 0;
+let scrollT = 0;   // target scroll (0–1)
+let scrollC = 0;   // current scroll (smoothed)
+
+const secEls = Array.from({length:TOTAL}, (_,i) => document.getElementById('s'+i));
+const dotEls = Array.from(document.querySelectorAll('.sdot'));
+
+const zoneLabels = ['01 — Home','02 — About','03 — Services','04 — Portfolio','05 — Contact'];
+const zLabel = document.getElementById('zLabel');
+
+function goTo(idx) {
+  if (idx < 0 || idx >= TOTAL) return;
+  scrollT = idx / (TOTAL-1);
+}
+
+// Click handlers
+document.querySelectorAll('[data-sec]').forEach(el => {
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    goTo(parseInt(el.dataset.sec));
+  });
+});
+
+// Wheel
+let wt = 0;
+window.addEventListener('wheel', e => {
+  e.preventDefault();
+  const now = Date.now();
+  if (now - wt < 650) return;
+  wt = now;
+  if (e.deltaY > 0) goTo(curSec+1); else goTo(curSec-1);
+}, {passive:false});
+
+// Keyboard
+window.addEventListener('keydown', e => {
+  if (e.key==='ArrowDown'||e.key==='PageDown') goTo(curSec+1);
+  if (e.key==='ArrowUp'  ||e.key==='PageUp'  ) goTo(curSec-1);
+});
+
+// Touch
+let ty = 0;
+window.addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, {passive:true});
+window.addEventListener('touchend', e => {
+  const diff = ty - e.changedTouches[0].clientY;
+  if (Math.abs(diff) > 48) { if (diff>0) goTo(curSec+1); else goTo(curSec-1); }
+}, {passive:true});
+
+function switchSection(idx) {
+  secEls[curSec].classList.remove('on');
+  dotEls[curSec].classList.remove('on');
+  curSec = idx;
+  secEls[curSec].classList.add('on');
+  dotEls[curSec].classList.add('on');
+  const isHero = curSec === 0;
+  document.getElementById('sh').classList.toggle('hide', !isHero);
+  document.getElementById('ticker').classList.toggle('hide', !isHero);
+  document.getElementById('nav').classList.toggle('compact', !isHero);
+  document.getElementById('sbar').style.width = (curSec/(TOTAL-1)*100)+'%';
+  zLabel.textContent = zoneLabels[curSec];
+  zLabel.classList.toggle('hide', isHero);
+}
+
+// ═══════════════════════════════════════
+//  THREE.JS SCENE
+// ═══════════════════════════════════════
+const canvas = document.getElementById('webgl');
+const W = window.innerWidth, H = window.innerHeight;
+
+const scene    = new THREE.Scene();
+scene.fog      = new THREE.FogExp2(0x060504, 0.024);
+scene.background = new THREE.Color(0x060504);
+
+const camera   = new THREE.PerspectiveCamera(52, W/H, 0.1, 220);
+camera.position.set(0, 0.5, 17);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.5;
+
+// ── LIGHTS ──
+const amb = new THREE.AmbientLight(0x1a1408, 1.4);
+scene.add(amb);
+
+const sun = new THREE.DirectionalLight(0xffddb0, 2.8);
+sun.position.set(5, 12, 6);
+scene.add(sun);
+
+const gL1 = new THREE.PointLight(0xc8a96e, 7, 20);
+gL1.position.set(4, 3, 8);
+scene.add(gL1);
+
+const gL2 = new THREE.PointLight(0xe8c070, 5, 22);
+gL2.position.set(-5, 2, -16);
+scene.add(gL2);
+
+const blL = new THREE.PointLight(0x203060, 4, 18);
+blL.position.set(-7, 5, 2);
+scene.add(blL);
+
+// ── MATERIALS ──
+const mGold   = new THREE.MeshStandardMaterial({color:0xc8a96e, metalness:0.96, roughness:0.07});
+const mGold2  = new THREE.MeshStandardMaterial({color:0xdaaa55, metalness:0.90, roughness:0.15});
+const mCream  = new THREE.MeshStandardMaterial({color:0xede8df, metalness:0.04, roughness:0.78});
+const mDark   = new THREE.MeshStandardMaterial({color:0x1e1a14, metalness:0.82, roughness:0.18});
+const mChar   = new THREE.MeshStandardMaterial({color:0x2d2820, metalness:0.62, roughness:0.42});
+
+// ══════ HERO ZONE (z ≈ 0) ══════
+const heroG = new THREE.Group();
+
+// Big gold torus – the hero signature piece
+const heroTorus = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.78, 48, 220), mGold);
+heroTorus.position.set(5, 0.4, 0);
+heroTorus.rotation.x = 0.42;
+heroG.add(heroTorus);
+
+// Outer ghost ring
+const ghostRing = new THREE.Mesh(
+  new THREE.TorusGeometry(5.8, 0.045, 8, 200),
+  new THREE.MeshBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.22})
+);
+ghostRing.position.set(5, 0.4, 0);
+ghostRing.rotation.x = 0.18;
+heroG.add(ghostRing);
+
+// Second ghost ring (tilted)
+const ghostRing2 = new THREE.Mesh(
+  new THREE.TorusGeometry(5.8, 0.028, 8, 200),
+  new THREE.MeshBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.12})
+);
+ghostRing2.position.set(5, 0.4, 0);
+ghostRing2.rotation.x = Math.PI*0.5 + 0.2;
+ghostRing2.rotation.z = 0.4;
+heroG.add(ghostRing2);
+
+// Torus knot accent (left side)
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.85, 0.28, 128, 16), mGold2);
+knot.position.set(-5.5, 2.2, -2);
+heroG.add(knot);
+
+// Floating spheres
+const sphData = [
+  {p:[-3.8, 1.8, 2.5],  r:0.52, m:mCream},
+  {p:[-2.2,-2.2, 1.5],  r:0.36, m:mGold2},
+  {p:[ 9.0,-1.5,-0.8],  r:0.62, m:mChar},
+  {p:[ 6.5, 3.2, 2.0],  r:0.32, m:mCream},
+  {p:[-6.0,-0.8,-2.5],  r:0.42, m:mGold},
+  {p:[ 2.0, 4.0, -1.5], r:0.28, m:mGold2},
+];
+const heroSphs = sphData.map(d => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(d.r, 32, 32), d.m);
+  m.position.set(...d.p);
+  heroG.add(m);
+  return {mesh:m, op:[...d.p]};
+});
+
+scene.add(heroG);
+
+// ══════ ABOUT ZONE (z ≈ −17) ══════
+const aboutG = new THREE.Group();
+aboutG.position.set(4.5, 0, -17);
+
+// Layered planes
+const pCols = [0x2a2418, 0x3d3428, 0x483e2e, 0xc8a96e, 0x1e1a14];
+for (let i=0; i<5; i++) {
+  const p = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 5.2),
+    new THREE.MeshStandardMaterial({
+      color: pCols[i], metalness:0.45, roughness:0.6,
+      side:THREE.DoubleSide, transparent:true, opacity:0.82
+    })
+  );
+  p.position.set(i*0.65-1.3, i*0.28-0.56, i*-0.55);
+  p.rotation.y = (i-2)*0.11;
+  aboutG.add(p);
+}
+
+// Gold border outline
+const frameEdge = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(3.5, 5.3, 0.02)),
+  new THREE.LineBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.72})
+);
+frameEdge.position.set(1.3, 0.56, -0.2);
+aboutG.add(frameEdge);
+
+// Sphere beside
+const aboutSph = new THREE.Mesh(new THREE.SphereGeometry(1.25, 32, 32), mCream);
+aboutSph.position.set(-3.8, -0.4, 0.5);
+aboutG.add(aboutSph);
+
+// Small orbiting ball
+const aboutOrb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), mGold);
+aboutG.add(aboutOrb);
+
+scene.add(aboutG);
+
+// ══════ SERVICES ZONE (z ≈ −30) ══════
+const svcG = new THREE.Group();
+svcG.position.set(0, 0, -30);
+
+const svcGeos = [
+  new THREE.TorusGeometry(1.1, 0.33, 16, 64),
+  new THREE.SphereGeometry(0.88, 32, 32),
+  new THREE.BoxGeometry(1.55, 1.55, 1.55),
+  new THREE.OctahedronGeometry(1.08, 0),
+  new THREE.CylinderGeometry(0.52, 0.92, 1.65, 20),
+  new THREE.TorusKnotGeometry(0.78, 0.27, 100, 16),
+];
+const svcPos = [
+  [-5.5, 2.5, 0], [0, 2.5,-1], [5.5, 2.5, 0],
+  [-5.5,-2.5, 0], [0,-2.5,-1], [5.5,-2.5, 0],
+];
+const svcMeshes = svcGeos.map((geo,i) => {
+  const m = new THREE.Mesh(geo, i%2===0 ? mGold : mCream);
+  m.position.set(...svcPos[i]);
+  svcG.add(m);
+  return m;
+});
+
+// Center glow
+const svcPL = new THREE.PointLight(0xc8a96e, 3.5, 14);
+svcG.add(svcPL);
+
+scene.add(svcG);
+
+// ══════ PORTFOLIO ZONE (z ≈ −46) ══════
+const portG = new THREE.Group();
+portG.position.set(0, 0, -46);
+
+const fW=2.85, fH=4.3;
+const fCols=[0x2a2418,0x22201e,0x1e1c18,0x28241e,0x201e1c];
+const portFrames = [];
+for (let i=0; i<5; i++) {
+  const fg = new THREE.Group();
+
+  const back = new THREE.Mesh(
+    new THREE.PlaneGeometry(fW, fH),
+    new THREE.MeshStandardMaterial({color:fCols[i], roughness:0.92, side:THREE.DoubleSide})
+  );
+  fg.add(back);
+
+  // Decorative inner plane (lighter)
+  const inner = new THREE.Mesh(
+    new THREE.PlaneGeometry(fW*0.78, fH*0.78),
+    new THREE.MeshStandardMaterial({color:0x362e24, roughness:0.85, metalness:0.2, side:THREE.DoubleSide})
+  );
+  inner.position.z = 0.01;
+  fg.add(inner);
+
+  // Gold edges
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(fW+0.14, fH+0.14, 0.06)),
+    new THREE.LineBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.82})
+  );
+  fg.add(edges);
+
+  fg.position.set((i-2)*4.3, 0, i*-1.6);
+  fg.rotation.y = (i-2)*0.17;
+  portG.add(fg);
+  portFrames.push(fg);
+}
+
+const portPL = new THREE.PointLight(0xc8a96e, 2.5, 18);
+portPL.position.set(0, 3, 3);
+portG.add(portPL);
+
+scene.add(portG);
+
+// ══════ CONTACT ZONE (z ≈ −62) ══════
+const ctG = new THREE.Group();
+ctG.position.set(0, 0, -62);
+
+// Central icosahedron
+const icoGeo = new THREE.IcosahedronGeometry(2.3, 1);
+const icoSolid = new THREE.Mesh(icoGeo, mDark);
+ctG.add(icoSolid);
+
+const icoWire = new THREE.LineSegments(
+  new THREE.EdgesGeometry(icoGeo),
+  new THREE.LineBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.58})
+);
+ctG.add(icoWire);
+
+// Orbiting rings
+for (let i=0; i<3; i++) {
+  const r = new THREE.Mesh(
+    new THREE.TorusGeometry(3.6+i*1.25, 0.035, 8, 64),
+    new THREE.MeshBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.28-i*0.07})
+  );
+  r.rotation.x = Math.PI*(0.3+i*0.28);
+  r.rotation.y = Math.PI*i*0.38;
+  ctG.add(r);
+}
+
+// Small satellite spheres
+for (let i=0; i<6; i++) {
+  const s = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 16, 16),
+    new THREE.MeshBasicMaterial({color:0xc8a96e, transparent:true, opacity:0.7})
+  );
+  s.position.set(
+    Math.cos(i/6*Math.PI*2)*5,
+    Math.sin(i/6*Math.PI*2)*1.5,
+    Math.sin(i/6*Math.PI*2)*3
+  );
+  ctG.add(s);
+}
+
+const ctPL = new THREE.PointLight(0xc8a96e, 6, 14);
+ctG.add(ctPL);
+
+scene.add(ctG);
+
+// ══════ REFLECTIVE FLOOR ══════
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 400),
+  new THREE.MeshStandardMaterial({color:0x0b0906, metalness:0.97, roughness:0.03})
+);
+floor.rotation.x = -Math.PI*0.5;
+floor.position.y = -5.2;
+scene.add(floor);
+
+// ══════ GOLD PARTICLES ══════
+const PC = 1400;
+const pPos = new Float32Array(PC*3);
+for (let i=0; i<PC; i++) {
+  pPos[i*3]   = (Math.random()-0.5)*32;
+  pPos[i*3+1] = (Math.random()-0.5)*20;
+  pPos[i*3+2] = -Math.random()*90;
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({
+  color:0xc8a96e, size:0.038, transparent:true, opacity:0.52
+}));
+scene.add(pts);
+
+// ══════ CAMERA PATH ══════
+const camPath = [
+  {pos: new THREE.Vector3( 0,  0.5, 17), tgt: new THREE.Vector3( 1.2, 0.2, 0)},  // hero
+  {pos: new THREE.Vector3(-2,  1.2, -8), tgt: new THREE.Vector3( 3.5, 0.0,-17)}, // about
+  {pos: new THREE.Vector3(-2,  2.5,-22), tgt: new THREE.Vector3( 0.0, 0.0,-30)}, // services
+  {pos: new THREE.Vector3( 2,  1.0,-38), tgt: new THREE.Vector3( 0.0, 0.0,-46)}, // portfolio
+  {pos: new THREE.Vector3( 0,  0.0,-54), tgt: new THREE.Vector3( 0.0, 0.0,-62)}, // contact
+];
+
+// Smoothed camera state
+const camP = new THREE.Vector3().copy(camPath[0].pos);
+const camT = new THREE.Vector3().copy(camPath[0].tgt);
+const _tP  = new THREE.Vector3();
+const _tT  = new THREE.Vector3();
+
+// Mouse
+let mnx=0, mny=0;
+document.addEventListener('mousemove', e => {
+  mnx = (e.clientX/window.innerWidth  - 0.5)*2;
+  mny = -(e.clientY/window.innerHeight - 0.5)*2;
+});
+
+// ═══════════════════════════════════════
+//  ANIMATION LOOP
+// ═══════════════════════════════════════
+const T0 = Date.now();
+
+function lerp(a,b,t){return a+(b-a)*t;}
+function ease(t){return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+
+function anim() {
+  requestAnimationFrame(anim);
+  const t = (Date.now()-T0)/1000;
+
+  // ── Smooth scroll
+  scrollC += (scrollT - scrollC) * 0.058;
+
+  // ── Section switching
+  const nearest = Math.round(scrollC*(TOTAL-1));
+  if (nearest !== curSec) switchSection(nearest);
+
+  // ── Camera interpolation
+  const sp    = scrollC*(TOTAL-1);           // 0–4
+  const si    = Math.min(TOTAL-2, Math.floor(sp));
+  const sf    = ease(sp - si);
+  const wp1   = camPath[si];
+  const wp2   = camPath[si+1];
+
+  _tP.lerpVectors(wp1.pos, wp2.pos, sf);
+  _tT.lerpVectors(wp1.tgt, wp2.tgt, sf);
+
+  // Mouse parallax (strongest at hero)
+  const par = Math.max(0, 1 - scrollC*3.5);
+  _tP.x += mnx * 1.6 * par;
+  _tP.y += mny * 0.9 * par;
+
+  camP.lerp(_tP, 0.052);
+  camT.lerp(_tT, 0.052);
+  camera.position.copy(camP);
+  camera.lookAt(camT);
+
+  // ── HERO animations
+  heroTorus.rotation.y  = t*0.27;
+  heroTorus.rotation.z  = Math.sin(t*0.19)*0.09;
+  ghostRing.rotation.y  = -t*0.11;
+  ghostRing.rotation.x  = 0.18 + Math.sin(t*0.28)*0.08;
+  ghostRing2.rotation.z = t*0.08;
+  knot.rotation.y = t*0.44; knot.rotation.x = t*0.26;
+  heroSphs.forEach(({mesh,op},i) => {
+    mesh.position.y = op[1]+Math.sin(t*0.58+i*1.4)*0.38;
+    mesh.position.x = op[0]+Math.cos(t*0.42+i*0.9)*0.14;
+  });
+
+  // ── ABOUT animations
+  aboutG.rotation.y = Math.sin(t*0.17)*0.13;
+  const oa = t*0.9;
+  aboutOrb.position.set(
+    Math.cos(oa)*3,
+    Math.sin(oa)*1.5,
+    Math.sin(oa)*2
+  );
+
+  // ── SERVICES animations
+  svcMeshes.forEach((m,i) => {
+    m.rotation.y = t*(0.32+i*0.07);
+    m.rotation.x = t*(0.16+i*0.04);
+    m.position.y = svcPos[i][1]+Math.sin(t*0.44+i*1.2)*0.48;
+  });
+
+  // ── PORTFOLIO animations
+  portFrames.forEach((f,i) => {
+    f.position.y = Math.sin(t*0.24+i*0.75)*0.27;
+    f.rotation.y = (i-2)*0.17 + Math.sin(t*0.19+i*0.48)*0.04;
+  });
+
+  // ── CONTACT animations
+  icoSolid.rotation.y = t*0.17;
+  icoWire.rotation.y  = t*0.17;
+  icoWire.rotation.x  = Math.sin(t*0.14)*0.18;
+  for (let i=2; i<ctG.children.length-1; i++) {
+    ctG.children[i].rotation.z = t*(0.18+i*0.11);
+  }
+  // Satellite orbit
+  for (let i=ctG.children.length-7; i<ctG.children.length-1; i++) {
+    if (ctG.children[i]) {
+      const idx = i-(ctG.children.length-7);
+      ctG.children[i].position.set(
+        Math.cos(t*0.5+idx/6*Math.PI*2)*5,
+        Math.sin(t*0.5+idx/6*Math.PI*2)*1.5,
+        Math.sin(t*0.5+idx/6*Math.PI*2)*3
+      );
+    }
+  }
+
+  // ── Moving lights
+  gL1.position.x = Math.sin(t*0.38)*6+2;
+  gL1.position.z = Math.cos(t*0.38)*6+4;
+  gL2.position.x = Math.sin(t*0.24+2)*5-3;
+  gL2.position.z = Math.cos(t*0.24+2)*5-16;
+  blL.position.x = Math.cos(t*0.33)*7-3;
+  blL.position.y = Math.sin(t*0.19)*4+3;
+
+  // ── Particle slow drift
+  pts.rotation.y = t*0.006;
+  pts.position.y = Math.sin(t*0.12)*0.3;
+
+  renderer.render(scene, camera);
+}
+anim();
+
+// ═══════════════════════════════════════
+//  RESIZE
+// ═══════════════════════════════════════
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+});
+
+// ═══════════════════════════════════════
+//  FORM
+// ═══════════════════════════════════════
+document.getElementById('cform').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const btn = this.querySelector('.cf-sub');
+  btn.textContent = 'Sending...';
+  setTimeout(() => {
+    btn.style.display = 'none';
+    document.getElementById('cok').style.display = 'block';
+  }, 1200);
+});
+</script>
+</body>
+</html>
